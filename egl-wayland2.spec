@@ -1,5 +1,7 @@
+%global wayland_protocols_version 1.49
+
 Name:           egl-wayland2
-Version:        1.0.2
+Version:        1.0.3
 Release:        1%{?dist}
 Summary:        Dma-buf-based Wayland external platform library
 # src/wayland/dma-buf.h is GPL 2, rest is Apache 2.0
@@ -8,11 +10,8 @@ URL:            https://github.com/NVIDIA/%{name}
 
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-# Bundle missing Wayland Protocols:
-Source1:        https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/fifo/fifo-v1.xml
-Source2:        https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/linux-drm-syncobj/linux-drm-syncobj-v1.xml
-Source3:        https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/staging/commit-timing/commit-timing-v1.xml
-Patch0:         %{name}-missing-protocols.patch
+# Wayland protocols are too old on RHEL:
+Source1:        https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/%{wayland_protocols_version}/downloads/wayland-protocols-%{wayland_protocols_version}.tar.xz
 
 BuildRequires:  cmake
 BuildRequires:  meson
@@ -23,7 +22,6 @@ BuildRequires:  pkgconfig(gbm) >= 21.2.0
 BuildRequires:  pkgconfig(libdrm)
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(wayland-egl-backend) >= 3
-BuildRequires:  pkgconfig(wayland-protocols)
 BuildRequires:  pkgconfig(wayland-scanner)
 BuildRequires:  pkgconfig(wayland-server)
 
@@ -36,11 +34,19 @@ This is a new implementation of the EGL External Platform Library for Wayland
 interface, which simplifies a lot of the library and improves window resizing.
 
 %prep
-%autosetup -p1
+%autosetup -a 1
 
-cp %{SOURCE1} %{SOURCE2} %{SOURCE3} src/wayland/
+mkdir pkgconfig
+cat > pkgconfig/wayland-protocols.pc << EOF
+pkgdatadir=$(pwd)/wayland-protocols-%{wayland_protocols_version}
+
+Name: Wayland Protocols
+Description: Wayland protocol files
+Version: %{wayland_protocols_version}
+EOF
 
 %build
+export PKG_CONFIG_PATH=$(pwd)/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}
 %meson
 %meson_build
 
@@ -57,6 +63,10 @@ rm -f %{buildroot}%{_libdir}/libnvidia-egl-wayland2.so
 %{_datadir}/egl/egl_external_platform.d/09_nvidia_wayland2.json
 
 %changelog
+* Fri Dec 11 2026 Simone Caronni <negativo17@gmail.com> - 1.0.3-1
+- Update to 1.0.3.
+- Bundle wayland-protocols 1.49 instead of single protocol files.
+
 * Fri Sep 04 2026 Simone Caronni <negativo17@gmail.com> - 1.0.2-1
 - Update to 1.0.2.
 
