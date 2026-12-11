@@ -10,7 +10,7 @@ URL:            https://github.com/NVIDIA/%{name}
 
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
-# Wayland protocols are too old on RHEL:
+# Wayland protocols are too old on RHEL 8/9:
 Source1:        https://gitlab.freedesktop.org/wayland/wayland-protocols/-/releases/%{wayland_protocols_version}/downloads/wayland-protocols-%{wayland_protocols_version}.tar.xz
 
 BuildRequires:  cmake
